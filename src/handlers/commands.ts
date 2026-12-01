@@ -10,7 +10,11 @@ import {
 import { getMonthlyScoreboardBlocks } from "../leet/score-engine/blocks-month";
 import { getAllTimeBlocks } from "../leet/score-engine/blocks-all";
 import { getTopStreak } from "../leet/streak";
-import { getPrematures, getTopBlocks } from "../leet/top-10";
+import {
+  getLatestLeets,
+  getPrematures,
+  getTopBlocks,
+} from "../leet/top-10";
 
 import { postOrUpdateDailyLeets } from "../slack/daily";
 import { getWeeklyScoreboardBlocks } from "../leet/score-engine/blocks-week";
@@ -136,6 +140,27 @@ export const commands = {
             {
               type: "mrkdwn",
               text: `Denne top 10 premature listen er bestilt av <@${command.user_id}>`,
+            },
+          ],
+        },
+      ],
+    });
+  },
+
+  async handleLate(command: SlashCommand, client: WebClient) {
+    const lateBlocks = await getLatestLeets(command.channel_id);
+
+    await client.chat.postMessage({
+      text: "Top 10 late leets",
+      channel: command.channel_id,
+      blocks: [
+        ...lateBlocks,
+        {
+          type: "context",
+          elements: [
+            {
+              type: "mrkdwn",
+              text: `Denne top 10 late listen er bestilt av <@${command.user_id}>`,
             },
           ],
         },

@@ -64,6 +64,11 @@ export function createParser(
       },
     )
     .command(
+      "late",
+      "gets the top 10 latest leets that still count (closest to 13:38), e.g: `/1337 late`",
+      () => commands.handleLate(command, client),
+    )
+    .command(
       "scoreboard",
       "gets the scoreboard, either all time or detailed for current month",
       (yargs) =>

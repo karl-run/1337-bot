@@ -11,6 +11,7 @@ describe("args parsing", () => {
     handleStreaks: mock(),
     handleTop: mock(),
     handlePremature: mock(),
+    handleLate: mock(),
     handleRepars: mock(),
   };
 
@@ -22,6 +23,7 @@ describe("args parsing", () => {
     (mocks.handleStreaks as Mock<() => unknown>).mockReset();
     (mocks.handleTop as Mock<() => unknown>).mockReset();
     (mocks.handlePremature as Mock<() => unknown>).mockReset();
+    (mocks.handleLate as Mock<() => unknown>).mockReset();
   });
 
   test("--help should give help", async () => {
@@ -191,6 +193,14 @@ describe("args parsing", () => {
 
       expect(mocks.handlePremature).toHaveBeenCalledTimes(1);
       expect(lastParam(mocks.handlePremature)).toEqual(true);
+    });
+  });
+
+  describe("late", () => {
+    test("late should call handleLate", async () => {
+      await testParse("late");
+
+      expect(mocks.handleLate).toHaveBeenCalledTimes(1);
     });
   });
 });

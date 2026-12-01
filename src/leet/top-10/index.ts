@@ -51,15 +51,59 @@ export async function getPrematures(
       direction === "desc" ? "nærmest 1337" : "lengst unna 1337"
     })`,
     messages,
-    true,
+    "premature",
   );
 }
+
+export async function getLatestLeets(
+  channelId: string,
+  count: number = 10,
+): Promise<KnownBlock[]> {
+  const messages: DateMessageTuple[] = R.pipe(
+    await db.getAllLeets(channelId),
+    R.map((it): DateMessageTuple => [slackTsToDate(it.ts), it.message]),
+    R.filter(
+      ([date]) => date.getHours() === 13 && date.getMinutes() === 37,
+    ),
+  );
+
+  return buildBlocks(
+    channelId,
+    `Top ${count} late (nærmest 1338)`,
+    sortLatestFirst(messages, count),
+    "latest",
+  );
+}
+
+/**
+ * Sorts leets within the 13:37 minute, latest first, using the full
+ * sub-second precision of the slack ts (last 6 digits).
+ */
+export function sortLatestFirst(messages: DateMessageTuple[], count: number) {
+  return R.pipe(
+    messages,
+    R.sortBy(
+      [([date]) => date.getSeconds(), "desc"],
+      [([, message]) => message.ts.slice(-6), "desc"],
+    ),
+    R.take(count),
+  );
+}
+
+export function formatLeetMinuteTime(
+  date: Date,
+  message: GenericMessageEvent,
+): string {
+  return `13:37:${date.getSeconds().toFixed(0).padStart(2, "0")}.${message.ts.slice(-6)}`;
+}
+
+type LineVariant = "leetos" | "premature" | "latest";
 
 function buildBlocks(
   channelId: string,
   title: string,
   messages: DateMessageTuple[],
-  premature: boolean = false,
+  variant: LineVariant = "leetos",
 ): KnownBlock[] {
   return [
     {
@@ -76,14 +120,17 @@ function buildBlocks(
         type: "mrkdwn",
         text:
           messages
-            .map(formatDateMessageTupleToLine(channelId, premature))
+            .map(formatDateMessageTupleToLine(channelId, variant))
             .join("\n") || "Ingen leets i denne kanalen. :sadparrot:",
       },
     },
   ];
 }
 
-function formatDateMessageTupleToLine(channelId: string, premature: boolean) {
+function formatDateMessageTupleToLine(
+  channelId: string,
+  variant: LineVariant,
+) {
   return ([date, message]: DateMessageTuple, index: number): string => {
     const lastPart = `av <@${message.user}>: "${
       message.text
@@ -92,8 +139,12 @@ function formatDateMessageTupleToLine(channelId: string, premature: boolean) {
       addSuffix: true,
     })} (<${createPermalink(channelId, message.ts)}|link>)`;
 
-    if (premature) {
+    if (variant === "premature") {
       return `${index + 1}. -${1000 - date.getMilliseconds()}ms ${lastPart}`;
+    }
+
+    if (variant === "latest") {
+      return `${index + 1}. ${formatLeetMinuteTime(date, message)} ${lastPart}`;
     }
 
     return `${index + 1}. ${date
